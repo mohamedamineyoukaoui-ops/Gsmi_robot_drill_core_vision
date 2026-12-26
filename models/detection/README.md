@@ -11,9 +11,9 @@ Both detectors use **YOLO11s**, pretrained on COCO and fine-tuned end to end. Th
 
 ## Architecture
 
-![YOLO11 architecture](../../docs/architectures/yolo11.png)
+![YOLO11s architecture with this project's layer sizes](../../docs/diagrams/yolo11s.png)
 
-Source and licence: [architecture credits](../../docs/architectures/CREDITS.md).
+*Drawn from the layers of the trained model, for a square 1024 × 1024 input; [LaTeX source](../../docs/diagrams/yolo11s.tex). For every individual layer, see the [detailed YOLO11 figure](../../docs/architectures/yolo11.png) by Marco Farrugia ([CC BY 4.0](../../docs/architectures/CREDITS.md)).*
 
 The backbone extracts features, the neck combines resolutions, and the detection heads predict boxes at multiple scales. Column boxes define the regions processed by later steps. Piece boxes are assigned to columns and resolved into depth intervals before RQD is computed.
 

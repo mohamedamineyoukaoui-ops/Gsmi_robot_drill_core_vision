@@ -100,9 +100,7 @@ Rules shared by all three methods, so their results are comparable:
 
 ## From pieces to RQD
 
-```text
-RQD (%) = 100 × length of the union of qualifying piece intervals / denominator length
-```
+$$\mathrm{RQD} = 100 \times \frac{\text{length of pieces} \ge 10\ \text{cm}}{\text{core length}}$$
 
 - **Union, not sum:** overlapping pieces are counted once, so RQD can never exceed 100 %.
 - **Denominator:** the core length detected in the image, or the drilled run length when the start and end depths are given. With the run length, lost core counts against RQD, as in Deere's definition, and core recovery (TCR) is reported too.
@@ -137,9 +135,7 @@ The output quality classes are: **Very Poor** below 25%, **Poor** from 25% to be
 
 ## Rock type: image + XRF
 
-```text
-P(rock) ∝ P_image(rock)^w_image × P_XRF(rock)^w_xrf
-```
+$$P(\text{rock}) \propto P_{\text{image}}(\text{rock})^{w_{\text{image}}} \times P_{\text{XRF}}(\text{rock})^{w_{\text{XRF}}}$$
 
 The image classifier does not have separate labels for phosphatic mixtures. Each image class spreads its probability over compatible chemical classes, and the two distributions are combined using a weighted product. A **conflict flag** marks cases where the chemistry rules out the rock family preferred by the image.
 

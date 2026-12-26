@@ -14,14 +14,20 @@ Draws the outline of every rock piece and every crack across the core. The `cont
 
 ## Architecture
 
+![U-Net with a ResNet34 encoder, from tray image to crack mask](../../../docs/diagrams/unet_resnet34.png)
+
+*The crack U-Net, with the layer sizes of the trained model for a 512 × 512 training crop; [LaTeX source](../../../docs/diagrams/unet_resnet34.tex).*
+
+The original U-Net it is based on:
+
 ![U-Net architecture](https://lmb.informatik.uni-freiburg.de/people/ronneber/u-net/u-net-architecture.png)
 
 *U-Net architecture, from Ronneberger, Fischer and Brox (2015), [U-Net: Convolutional Networks for Biomedical Image Segmentation](https://lmb.informatik.uni-freiburg.de/people/ronneber/u-net/).*
 
-**How this model differs from the figure:**
+**How this model differs from the original figure:**
 
 - The contracting path (left) is a **ResNet34** pretrained on ImageNet: 5 stages with residual blocks, 64 → 64 → 128 → 256 → 512 channels, down to 1/32 of the input.
-- The decoder (right) has 5 upsampling blocks (256, 128, 64, 32, 16 channels), each concatenating the encoder stage of the same resolution (the grey arrows).
+- The decoder (right) has 5 upsampling blocks (256, 128, 64, 32, 16 channels), the first 4 concatenating the encoder stage of the same resolution (the grey arrows); the last, at full size, has none.
 - Convolutions are padded, so the output has exactly the input size (the original crops it: 572 → 388 px).
 - 1 output channel (crack logits) instead of 2.
 

@@ -1,0 +1,32 @@
+\documentclass[border=4mm]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[every node/.append style={minimum width=0mm}]
+  \tikzset{wide/.style={minimum width=40mm}}
+  \node[source, minimum width=20mm] (start) at (-3.9,0)  {Photos};
+  \node[question] (q1) at (0,0)    {Robot positions in\\\file{scan\_manifest.json}?};
+  \node[question] (q2) at (5.2,0)  {Row and column in\\file names (\file{r2c4})?};
+  \coordinate     (q3) at (10.4,0);
+
+  \node[calc, wide, line width=1pt, draw=resultfill] (m1) at (0,-2.1)    {\textbf{1. Robot positions}\\\sub{fine-tuned on the overlaps}};
+  \node[calc, wide] (m2) at (5.2,-2.1)  {\textbf{2. Known grid}\\\sub{template matching}};
+  \node[calc, wide] (m3) at (10.4,-2.1) {\textbf{3. Blind matching}\\\sub{OpenCV Stitcher (SCANS),}\\\sub{then SIFT + RANSAC}};
+
+  \node[calc, wide] (s1) at (0,-4.2)    {Scale from the overlaps\\\sub{image shift $\div$ robot step}};
+  \node[calc, minimum width=92mm] (s2) at (7.8,-4.2) {Scale from a 5\,cm ArUco marker\\\sub{none found: 50 px/cm by default, not a measurement}};
+
+  \node[result, wide] (o1) at (0,-6.1)  {Vertical core columns\\{\footnotesize\mdseries 140 px wide + 560 px copy}};
+  \node[result, minimum width=92mm] (o2) at (7.8,-6.1) {Cropped panorama};
+
+  \draw[flow] (start) -- (q1);
+  \draw[flow] (q1) -- node[tag, above]{no} (q2);
+  \draw[flow] (q2.east) -- node[tag, above, pos=.5]{no} (q3) -- (m3);
+  \draw[flow] (q1) -- node[tag, right]{yes} (m1);
+  \draw[flow] (q2) -- node[tag, right]{yes} (m2);
+  \draw[flow] (m1) -- (s1);
+  \draw[flow] (m2) -- (m2 |- s2.north);
+  \draw[flow] (m3) -- (m3 |- s2.north);
+  \draw[flow] (s1) -- (o1);
+  \draw[flow] (s2) -- (o2);
+\end{tikzpicture}
+\end{document}

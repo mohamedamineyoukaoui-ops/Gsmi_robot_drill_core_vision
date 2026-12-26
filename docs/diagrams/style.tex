@@ -1,0 +1,36 @@
+% Shared look of every diagram: \input this after \documentclass.
+\usepackage[sfdefault, lining]{FiraSans}
+\usepackage[lining]{FiraMono}
+\usepackage[version=4]{mhchem}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, backgrounds, calc, fit, positioning, shapes.misc}
+
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{muted}{HTML}{5B6876}
+\definecolor{rule}{HTML}{A9B4C0}
+\definecolor{panel}{HTML}{F5F7F9}
+\definecolor{modelfill}{HTML}{E3EDF9}
+\definecolor{modelline}{HTML}{2F6DB5}
+\definecolor{resultfill}{HTML}{1F6F5C}
+
+\color{ink}
+\newcommand{\sub}[1]{{\footnotesize\color{muted}#1}}   % second line of a box
+\newcommand{\file}[1]{{\footnotesize\ttfamily #1}}
+
+\tikzset{
+  every picture/.style={line cap=round, line join=round},
+  box/.style={draw=rule, fill=white, line width=.7pt, rounded corners=2.5pt, align=center,
+              minimum height=11mm, minimum width=29mm, inner sep=4pt, font=\small},
+  source/.style={box, fill=panel},
+  calc/.style={box},
+  model/.style={box, draw=modelline, fill=modelfill},
+  result/.style={box, draw=resultfill, fill=resultfill, text=white, font=\small\bfseries},
+  question/.style={box, chamfered rectangle, chamfered rectangle xsep=6pt, draw=ink, inner sep=3pt},
+  optional/.style={dashed},
+  flow/.style={-{Stealth[length=2.3mm, width=1.9mm]}, draw=muted, line width=.9pt, rounded corners=3pt},
+  tag/.style={font=\footnotesize\itshape, text=muted, fill=white, inner sep=1.5pt},
+  stage/.style={draw=rule, fill=panel, line width=.6pt, rounded corners=5pt, inner sep=4mm},
+  title/.style={font=\small\bfseries, text=ink, anchor=south west, inner sep=0pt},
+  swatch/.style={minimum width=6mm, minimum height=3.4mm, rounded corners=1.2pt, inner sep=0pt},
+}

@@ -1,5 +1,9 @@
 # GSMI Core Vision Pipeline
 
+[![Tests](https://github.com/mohamedamineyoukaoui-ops/Gsmi_robot_drill_core_vision/actions/workflows/tests.yml/badge.svg)](https://github.com/mohamedamineyoukaoui-ops/Gsmi_robot_drill_core_vision/actions/workflows/tests.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 **Computer vision that reads drill cores.** From the photographs taken by a core-scanning robot to two outputs a geologist uses to describe the recovered rock: **Rock Quality Designation (RQD)**, which measures the proportion of sufficiently long intact pieces, and **rock type**.
 
 ![Stitched core tray and annotated pipeline output](docs/assets/hero.jpg)
@@ -97,7 +101,7 @@ The robot photographs a tray in a grid of overlapping close-ups, about 120 image
 
 The stitcher uses the strongest available positional information first: **recorded robot coordinates**, then **grid positions encoded in filenames**, then **blind image matching**.
 
-<p align="center"><img src="docs/diagrams/stitching_strategy.png" width="430" alt="Stitching strategy: robot positions, known grid, then blind matching"></p>
+<p align="center"><img src="docs/diagrams/stitching_strategy.png" width="720" alt="Stitching strategy: robot positions, known grid, then blind matching"></p>
 
 For robot scans, the recorded positions constrain the layout while image overlap supplies the scale and small alignment corrections:
 
@@ -120,10 +124,13 @@ The column detector locates each core column from its first recovered rock to it
 
 <p align="center">
 <img src="models/detection/columns_uni/results/val_batch0_pred.jpg" width="330" alt="Column predictions on validation trays">
-<img src="docs/architectures/yolo11.png" width="470" alt="YOLO11 architecture">
 </p>
 
-*Validation predictions and the YOLO11 architecture. Architecture attribution: [figure credits](docs/architectures/CREDITS.md).*
+*Column predictions on validation trays.*
+
+![YOLO11s architecture with this project's layer sizes](docs/diagrams/yolo11s.png)
+
+*Drawn from the layers of the trained model, for a square 1024 × 1024 input; [LaTeX source](docs/diagrams/yolo11s.tex). For every individual layer, see the [detailed YOLO11 figure](docs/architectures/yolo11.png) by Marco Farrugia ([CC BY 4.0](docs/architectures/CREDITS.md)).*
 
 **YOLO11s**, with about **9.4 million parameters**, is fine-tuned from COCO weights at an input size of **1024 pixels**. The dataset contains **201 images and 965 column boxes**, spanning several imaging bands and both three- and five-column trays.
 
@@ -146,6 +153,10 @@ The U-Net draws cracks and the outlines of intact pieces. The default `contour` 
 <p align="center"><img src="models/segmentation/cracks_uni/results/sample_masks_0.jpg" width="680" alt="Predicted crack masks from the two U-Net runs on a robot-scanned tray"></p>
 
 *The U-Net predictions from the two recorded runs, before the geometry closes gaps in the outlines.*
+
+![U-Net with a ResNet34 encoder, from tray image to crack mask](docs/diagrams/unet_resnet34.png)
+
+*The crack U-Net, with the layer sizes of the trained model for a 512 × 512 training crop; [LaTeX source](docs/diagrams/unet_resnet34.tex).*
 
 The model is a **U-Net with an ImageNet-pretrained ResNet34 encoder**, about **24.4 million parameters**. It was trained on **188 photographs of 119 physical trays** from 13 boreholes. The split contains 153 training images and 35 validation images, grouped by physical tray.
 
@@ -223,9 +234,7 @@ The measurement layer converts model outputs into physical lengths. It supports 
 | `connected_components` | Extend crossing fractures across the core, then separate the remaining rock regions | Depends on which fractures are judged to cross the core |
 | `piece_detect` | Resolve direct detector boxes into depth intervals | Missed pieces, duplicate boxes and labels mistaken for rock |
 
-```text
-RQD (%) = 100 × length of the union of qualifying piece intervals / denominator length
-```
+$$\mathrm{RQD} = 100 \times \frac{\text{length of pieces} \ge 10\ \text{cm}}{\text{core length}}$$
 
 A piece qualifies at **10 cm or longer**, subject to the zone rules. Overlapping qualifying intervals contribute their combined coverage once. The tray denominator is the drilled run when valid start and end depths are supplied; otherwise it is estimated from the detected core span. Gaps inside the span remain in the denominator, and a supplied run length also enables core-recovery reporting.
 
@@ -233,7 +242,7 @@ Pieces meeting the boundary conditions at the bottom of one column and the top o
 
 **Fracture frequency** is reported alongside RQD because the threshold discards information about shorter pieces. A sequence of 9 cm pieces and much finer fragments can both have 0% RQD, while their fracture counts differ. Chained column boundaries are not counted as fractures.
 
-<p align="center"><img src="docs/diagrams/pipeline_two_stages.png" width="520" alt="Two-stage pipeline: cached model inference followed by geometry and manual corrections"></p>
+<p align="center"><img src="docs/diagrams/pipeline_two_stages.png" width="800" alt="Two-stage pipeline: cached model inference followed by geometry and manual corrections"></p>
 
 The two-stage design also supports review: `analyze()` runs the selected models and returns cached state; `recompute()` applies a geologist's crack lines or intact boxes to that state and reruns the geometry. The neural networks do not run again for those corrections.
 
@@ -243,12 +252,16 @@ Full measurement rules, Python examples, output fields and fallback behaviour: [
 
 The image model classifies square tiles cut inside the core band, then averages their probabilities across a tray. Its six classes are **limestone, dolomitic limestone, marl, flint, out of series and no rock**. Empty-tray and label tiles are filtered from the average when rock tiles are available.
 
+![DINOv2 ViT-S/14 with the trained rock-type head](docs/diagrams/vit_dinov2.png)
+
+*How this project uses the Vision Transformer, with the sizes of the model in the pipeline; [LaTeX source](docs/diagrams/vit_dinov2.tex).*
+
 <p align="center">
 <img src="docs/architectures/vit.png" width="420" alt="Vision Transformer architecture">
 <img src="models/classification/lithology-dinov2/results/confusion_matrix.png" width="390" alt="Image lithology confusion matrix">
 </p>
 
-*Vision Transformer overview and the classifier's test confusion matrix. Architecture attribution: [figure credits](docs/architectures/CREDITS.md).*
+*The original Vision Transformer figure and the classifier's test confusion matrix. Architecture attribution: [figure credits](docs/architectures/CREDITS.md).*
 
 The backbone is **DINOv2 ViT-S/14, frozen**. Each 224 × 224 RGB tile becomes a 384-dimensional feature vector, which is L2-normalised and passed to a logistic-regression head. Only the head's **2,310 parameters** are trained. Its regularisation is selected by validation macro-F1.
 
@@ -298,9 +311,7 @@ Full feature construction, reference data, cross-validation and per-class result
 
 The image and chemistry models describe rock at different levels of detail. The image model has a limestone class, for example, while the chemistry targets distinguish limestone from phosphatic limestone. Before combination, each visual class distributes its probability across compatible chemical targets.
 
-```text
-P(rock) ∝ P_image(rock)^w_image × P_XRF(rock)^w_xrf
-```
+$$P(\text{rock}) \propto P_{\text{image}}(\text{rock})^{w_{\text{image}}} \times P_{\text{XRF}}(\text{rock})^{w_{\text{XRF}}}$$
 
 The weighted product is computed in log space and normalised over the target classes. It allows chemistry to refine a visually plausible family without requiring the image model to recognise every chemical mixture.
 
@@ -361,7 +372,7 @@ All options (RQD method, XRF reading, drilled depths) and the weight files each 
 | [models/classification/](models/classification/README.md) | Zone, image-lithology and XRF classifiers |
 | [tests/test_pipeline.py](tests/test_pipeline.py) | Geometry, stitching, fusion and CLI checks |
 | [tools/make_figures.py](tools/make_figures.py) | Regenerate result figures from saved histories and metrics |
-| [docs/diagrams/](docs/diagrams/README.md) | Mermaid sources and rendered pipeline diagrams |
+| [docs/diagrams/](docs/diagrams/README.md) | LaTeX (TikZ) sources and rendered pipeline diagrams |
 | [docs/architectures/CREDITS.md](docs/architectures/CREDITS.md) | Architecture figure sources and licences |
 
 For training, install `.[training]` and follow the data and execution notes in the relevant model README. For result figures, install `.[figures]` and run `python tools/make_figures.py`; this overwrites generated figures in model `results/` folders.

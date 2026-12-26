@@ -14,11 +14,17 @@ Classifies square tiles of rock surface into the rock types of the Benguerir pho
 
 ## Architecture
 
+![DINOv2 ViT-S/14 with the trained rock-type head](../../../docs/diagrams/vit_dinov2.png)
+
+*How this project uses the Vision Transformer, with the sizes of the model in the pipeline; [LaTeX source](../../../docs/diagrams/vit_dinov2.tex).*
+
+The general architecture it comes from:
+
 ![Vision Transformer architecture](../../../docs/architectures/vit.png)
 
 *Vision Transformer, Dosovitskiy et al. (2021), figure from [google-research/vision_transformer](https://github.com/google-research/vision_transformer) (Apache 2.0).*
 
-DINOv2 ViT-S/14 is this architecture with 14×14-pixel patches (16×16 = 256 patches for a 224×224 tile), 384-dimensional embeddings and 12 encoder blocks. DINOv2 trained it without labels; here it is **frozen**. The figure's "MLP head" is replaced by the trained part: the [class] token output (384-d) → L2 normalisation → logistic regression (6×384 weights + 6 biases) → softmax.
+DINOv2 ViT-S/14 is this architecture with 14×14-pixel patches (16×16 = 256 patches for a 224×224 tile), 384-dimensional embeddings and 12 encoder blocks. DINOv2 trained it without labels; here it is **frozen**. The original figure's "MLP head" is replaced by the trained part: the [class] token output (384-d) → L2 normalisation → logistic regression (6×384 weights + 6 biases) → softmax.
 
 DINOv2 (Meta, 2023) was trained without labels on 142 M images to produce general-purpose visual features: texture, grain, colour, structure. Only the linear head on top is trained here.
 

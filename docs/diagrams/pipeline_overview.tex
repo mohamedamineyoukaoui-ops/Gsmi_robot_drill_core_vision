@@ -1,0 +1,52 @@
+\documentclass[border=4mm]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}
+  \node[source]  (photos) at (0,0)      {Robot photos};
+  \node[calc]   (stitch) at (3.7,0)    {Stitching\\\sub{image + scale (px/cm)}};
+
+  % measurement
+  \node[model, minimum width=31mm] (cols)   at (7.9,1.6)  {Column detection\\\sub{YOLO11}};
+  \node[model, minimum width=31mm] (cracks) at (7.9,0)    {Crack segmentation\\\sub{U-Net}};
+  \node[model, minimum width=31mm] (det)    at (7.9,-1.6) {Piece detection\\\sub{YOLO11}};
+  \node[tag]             at (7.9,-.8)  {one or the other};
+  \node[model, optional, minimum width=39mm] (zones) at (12.6,2.95) {Zone classification\\\sub{YOLOv8-cls}};
+  \node[calc]   (pieces) at (16.5,0)   {Rock pieces\\\sub{length in cm}};
+  \node[result] (rqd)    at (20.2,0)   {RQD +\\fracture frequency};
+
+  % rock type
+  \node[model, optional, minimum width=39mm] (litho) at (12.6,4.5) {Rock type from image\\\sub{DINOv2}};
+  \node[calc, optional]  (chem)  at (12.6,6.9) {Rock type from chemistry\\\sub{references (+ random forest)}};
+  \node[source, optional, minimum width=31mm] (xrf)   at (7.9,6.9) {XRF reading};
+  \node[calc, optional]  (fuse)  at (16.5,5.7) {Fusion};
+  \node[result]          (rock)  at (20.2,5.7) {Rock type +\\conflict flag};
+
+  \draw[flow] (photos) -- (stitch);
+  \draw[flow] (stitch) -- (cracks);
+  \draw[flow] (stitch.east) -- ++(.45,0) |- (cols);
+  \draw[flow] (stitch.east) -- ++(.45,0) |- (det);
+  \draw[flow] (cracks) -- (pieces);
+  \draw[flow] (cols.east) -| ([xshift=-4mm]pieces.north);
+  \draw[flow] (det.east) -| (pieces.south);
+  \draw[flow] (cols.east) -- ++(.55,0) |- (zones);
+  \draw[flow] (cols.east) -- ++(.55,0) |- (litho);
+  \draw[flow] (zones.east) -| ([xshift=4mm]pieces.north);
+  \draw[flow] (pieces) -- (rqd);
+  \draw[flow] (xrf) -- (chem);
+  \draw[flow] (chem.east) -| (fuse.north);
+  \draw[flow] (litho.east) -| (fuse.south);
+  \draw[flow] (fuse) -- (rock);
+
+  % key
+  \begin{scope}[shift={(-1.45,6.9)}, every node/.append style={font=\footnotesize}]
+    \node[swatch, draw=modelline, fill=modelfill, anchor=west] (k1) at (0,0) {};
+    \node[anchor=west] at (.65,0) {trained model};
+    \node[swatch, draw=rule, fill=white, anchor=west] at (0,-.55) {};
+    \node[anchor=west] at (.65,-.55) {computation};
+    \node[swatch, fill=resultfill, anchor=west] at (0,-1.1) {};
+    \node[anchor=west] at (.65,-1.1) {result};
+    \node[swatch, draw=muted, dashed, anchor=west] at (0,-1.65) {};
+    \node[anchor=west] at (.65,-1.65) {optional};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

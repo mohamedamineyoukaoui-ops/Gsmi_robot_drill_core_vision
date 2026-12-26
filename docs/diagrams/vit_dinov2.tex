@@ -1,0 +1,90 @@
+\documentclass[border=4mm]{standalone}
+\input{style.tex}
+\usepackage{graphicx}
+\tikzset{
+  frozen/.style={calc, draw=muted},
+  token/.style={draw=muted, fill=white, line width=.6pt, rounded corners=1.5pt, minimum width=12mm, minimum height=5mm, inner sep=0pt, font=\footnotesize},
+  class/.style={token, draw=resultfill, fill=resultfill!18, line width=.9pt},
+  unused/.style={token, draw=rule, text=rule},
+  patch/.style={inner sep=0pt, draw=white, line width=.4pt},
+  op/.style={circle, draw=muted, fill=white, line width=.8pt, inner sep=0pt, minimum size=5.5mm, font=\footnotesize\bfseries},
+  bar/.style={font=\small, text=muted},
+}
+\begin{document}
+\begin{tikzpicture}
+  % tile and patches
+  \node[inner sep=0pt] (tile) at (0,-.35) {\includegraphics[width=3cm]{images/tile.png}};
+  \foreach \k in {1,...,15} {
+    \draw[white, line width=.25pt, opacity=.75] ($(tile.north west)+(\k*3/16,0)$) -- ($(tile.south west)+(\k*3/16,0)$);
+    \draw[white, line width=.25pt, opacity=.75] ($(tile.north west)+(0,-\k*3/16)$) -- ($(tile.north east)+(0,-\k*3/16)$);
+  }
+  \node[font=\small, align=center, below=1mm of tile] {Rock tile, 224\,\texttimes\,224\\\sub{cut into 256 patches}\\\sub{of 14\,\texttimes\,14 pixels}};
+
+  \foreach \n/\y in {p1/.75, p2/0, p3/-.75, p256/-2.1}
+    \node[patch] (\n) at (3,\y) {\includegraphics[width=5.5mm]{images/\n.png}};
+  \node[bar] at (3,-1.4) {\dots};
+  \draw[flow] (tile.east) -- (2.55,-.35);
+
+  % embedding
+  \node[frozen, minimum width=17mm, minimum height=36mm] (proj) at (5.1,-.68) {Linear\\projection\\\sub{patch to}\\\sub{384 values}};
+  \node[class] (tc)  at (7.6,1.5) {class};
+  \foreach \n/\y in {1/.75, 2/0, 3/-.75, 256/-2.1} {
+    \node[token] (t\n) at (7.6,\y) {\n};
+    \draw[flow] (p\n) -- (p\n -| proj.west);
+    \draw[flow] (proj.east |- t\n) -- (t\n);
+  }
+  \node[bar] at (7.6,-1.4) {\dots};
+  \node[font=\footnotesize, text=muted] (pos) at (7.6,-2.75) {+ position};
+
+  % encoder
+  \node[frozen, minimum width=26mm, minimum height=45mm] (enc) at (10.6,-.3) {\textbf{12 blocks}\\\textbf{in a row}\\[3pt]\sub{same design,}\\\sub{each with its own}\\\sub{learned weights}};
+  \node[class] (oc) at (13.5,1.5) {class};
+  \draw[flow] (tc) -- (tc -| enc.west);
+  \draw[flow] (enc.east |- oc) -- (oc);
+  \foreach \n/\y in {1/.75, 2/0, 3/-.75, 256/-2.1} {
+    \node[unused] (o\n) at (13.5,\y) {\n};
+    \draw[flow] (t\n) -- (t\n -| enc.west);
+    \draw[flow, draw=rule] (enc.east |- o\n) -- (o\n);
+  }
+  \node[bar, text=rule] at (13.5,-1.4) {\dots};
+  \node[font=\footnotesize, text=muted] at (13.5,-2.75) {not used};
+
+  % trained head
+  \node[calc]  (l2) at (16.7,1.5) {Scale to length 1\\\sub{384 values}};
+  \node[model, minimum width=36mm] (lr) at (20.6,1.5) {Logistic regression\\\sub{384 values to 6 classes}};
+  \node[calc, minimum width=36mm]  (pr) at (20.6,-.75) {\textbf{6 probabilities}\\\sub{limestone, dolomitic}\\\sub{limestone, marl, flint,}\\\sub{out of series, no rock}};
+  \node[calc, minimum width=36mm]  (av) at (20.6,-3.1) {Average over the tray\\\sub{``no rock'' tiles left out}};
+  \node[result, minimum width=36mm] (rt) at (20.6,-5.05) {Rock type\\from the image};
+  \draw[flow] (oc) -- (l2);
+  \draw[flow] (l2) -- (lr);
+  \draw[flow] (lr) -- (pr);
+  \draw[flow] (pr) -- (av);
+  \draw[flow] (av) -- (rt);
+
+  % one block
+  \coordinate    (in) at (2.4,-5.05);
+  \node[frozen, minimum width=14mm] (n1) at (4.3,-5.05) {Norm};
+  \node[frozen, minimum width=24mm] (at) at (6.9,-5.05) {Self-attention\\\sub{6 heads}};
+  \node[op]     (a1) at (9,-5.05) {+};
+  \node[frozen, minimum width=14mm] (n2) at (10.6,-5.05) {Norm};
+  \node[frozen, minimum width=24mm] (ml) at (13.2,-5.05) {MLP\\\sub{384 \textrightarrow\ 1536 \textrightarrow\ 384}};
+  \node[op]     (a2) at (15.5,-5.05) {+};
+  \node[font=\footnotesize, text=muted, anchor=east, align=right, inner sep=1pt] at (2.2,-5.05) {tokens\\in};
+  \node[font=\footnotesize, text=muted, anchor=west, align=left, inner sep=1pt] (tout) at (16.5,-5.05) {tokens\\out};
+  \draw[flow] (in) -- (n1);  \draw[flow] (n1) -- (at);  \draw[flow] (at) -- (a1);
+  \draw[flow] (a1) -- (n2);  \draw[flow] (n2) -- (ml);  \draw[flow] (ml) -- (a2);
+  \draw[flow] (a2) -- (tout);
+  \draw[flow] ($(in)+(.35,0)$) -- ++(0,-.93) -| (a1.south);
+  \draw[flow] ($(a1.east)+(.25,0)$) -- ++(0,-.93) -| (a2.south);
+
+  % panels
+  \begin{scope}[on background layer]
+    \node[stage, fit=(proj)(tc)(pos)(oc)(o256)] (F) {};
+    \node[stage, fit={(1.35,-4.4)(tout)(1.35,-5.95)}, inner sep=2.5mm] (B) {};
+    \draw[muted, densely dotted, line width=.9pt] (enc.south) -- (enc.south |- B.north);
+  \end{scope}
+  \node[title] at ([yshift=1.6mm]F.north west) {DINOv2 ViT-S/14\quad\normalfont\sub{frozen, 21.6 M parameters}};
+  \node[title, anchor=south] at ([yshift=2mm]lr.north) {\color{modelline}Trained here\enspace\normalfont\sub{2,310 parameters}};
+  \node[title, anchor=north west] at ([shift={(0,-1.6mm)}]B.south west) {Inside one block\quad\normalfont\sub{attention: the tokens share information\quad MLP: each token is refined on its own\quad lower arrows: the input is kept and added back}};
+\end{tikzpicture}
+\end{document}

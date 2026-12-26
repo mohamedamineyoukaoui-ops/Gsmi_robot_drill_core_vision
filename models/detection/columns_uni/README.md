@@ -14,9 +14,9 @@ Finds the core columns of a tray, each one from where the core starts to where i
 
 ## Architecture
 
-![YOLO11 architecture](../../../docs/architectures/yolo11.png)
+![YOLO11s architecture with this project's layer sizes](../../../docs/diagrams/yolo11s.png)
 
-*Source and licence: [docs/architectures/CREDITS.md](../../../docs/architectures/CREDITS.md).*
+*Drawn from the layers of the trained model, for a square 1024 × 1024 input; [LaTeX source](../../../docs/diagrams/yolo11s.tex). For every individual layer, see the [detailed YOLO11 figure](../../../docs/architectures/yolo11.png) by Marco Farrugia ([CC BY 4.0](../../../docs/architectures/CREDITS.md)).*
 
 This repository uses the **s** (small) size: depth ×0.50, width ×0.50. The head predicts 1 class instead of 80.
 

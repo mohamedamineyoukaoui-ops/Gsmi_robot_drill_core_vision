@@ -1,0 +1,49 @@
+\documentclass[border=4mm]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}
+  % stage 1
+  \node[source] (img)   at (0,0)      {Tray image\\\sub{+ scale (px/cm)}};
+  \node[model, minimum width=31mm] (unet)  at (4.5,1.6)  {U-Net crack mask\\\file{cracks.py}};
+  \node[model, minimum width=31mm] (det)   at (4.5,0)    {Piece detector\\\file{pieces.py}};
+  \node[model, minimum width=31mm] (col)   at (4.5,-1.6) {Column detector\\\file{columns.py}};
+  \node[model, optional, minimum width=33mm] (zon) at (9,0)    {Zone classifier\\\file{zones.py}};
+  \node[model, optional] (lit) at (9,-1.6) {DINOv2 rock type\\\file{lithology\_image.py}};
+
+  \node[tag, fill=panel] at (4.5,.8) {one or the other};
+
+  \draw[flow] (img) -- (det);
+  \draw[flow] (img.east) -- ++(.6,0) |- (unet);
+  \draw[flow] (img.east) -- ++(.6,0) |- (col);
+  \draw[flow] (col) -- (lit);
+  \draw[flow] (col.east) -- ++(.55,0) |- (zon);
+
+  % rock type, beside stage 1
+  \node[source, optional] (xrf) at (15,0)    {XRF reading};
+  \node[calc, optional]  (fus) at (15,-1.6) {Image + XRF fusion\\\file{lithology\_fusion.py}};
+  \draw[flow] (lit) -- (fus);
+  \draw[flow] (xrf) -- (fus);
+
+  % stage 2
+  \node[source] (corr)  at (0,-5.5)    {User corrections\\\sub{line = crack}\\\sub{box = intact}};
+  \node[calc]  (geo)   at (4.5,-5.5)  {Each column\\\sub{core span, pieces,}\\\sub{zone vetoes}};
+  \node[calc]  (merge) at (8.2,-5.5)  {Join pieces cut by\\a column boundary};
+  \node[result] (rqd)  at (11.7,-5.5) {RQD + fracture\\frequency\\{\footnotesize\mdseries\ttfamily rqd.py}};
+  \node[calc]  (ov)    at (15.15,-5.5) {Annotated image\\\file{overlay.py}};
+  \draw[flow] (corr) -- (geo);
+  \draw[flow] (geo) -- (merge);
+  \draw[flow] (merge) -- (rqd);
+  \draw[flow] (rqd) -- (ov);
+
+  \begin{scope}[on background layer]
+    \node[stage, fit=(img)(unet)(lit)] (S1) {};
+    \node[stage, fit=(corr)(geo)(ov)]  (S2) {};
+  \end{scope}
+  \node[title] at ([yshift=1.6mm]S1.north west) {Stage 1: models\quad\normalfont\sub{run once, seconds}};
+  \node[title] at ([yshift=1.6mm]S2.north west) {Stage 2: geometry\quad\normalfont\sub{no model, milliseconds}};
+  \draw[flow] (S1.south -| geo) -- (geo.north)
+    node[pos=.3, right=1mm, align=left, font=\footnotesize, text=muted] {cached state: mask, columns, boxes, zones};
+  \node[font=\footnotesize, text=muted, anchor=south east, inner sep=0pt] at ([yshift=1.6mm]S2.north east)
+    {\texttt{recompute()} replays only this stage};
+\end{tikzpicture}
+\end{document}

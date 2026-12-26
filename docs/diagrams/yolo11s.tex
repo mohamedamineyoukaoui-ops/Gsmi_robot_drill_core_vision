@@ -1,0 +1,80 @@
+\documentclass[border=4mm]{standalone}
+\input{style.tex}
+\usepackage{graphicx}
+\tikzset{
+  net/.style={model, minimum width=27mm, minimum height=12mm},
+  cat/.style={circle, draw=muted, fill=white, line width=.8pt, inner sep=0pt, minimum size=5.5mm, font=\footnotesize\bfseries},
+  head/.style={net, minimum width=25mm, draw=resultfill, fill=resultfill!12},
+  part/.style={font=\bfseries, inner sep=0pt},
+  resize/.style={font=\footnotesize, text=muted, inner sep=1.5pt},
+}
+\newcommand{\ch}[1]{\sub{#1 channels}}
+\begin{document}
+\begin{tikzpicture}
+  % one band per resolution
+  \begin{scope}[on background layer]
+    \foreach \y/\t in {2.4/{\textbf{1/4}\enspace 256\,\texttimes\,256}, 0/{\textbf{1/8}\enspace 128\,\texttimes\,128\enspace fine detail},
+                       -2.4/{\textbf{1/16}\enspace 64\,\texttimes\,64}, -4.8/{\textbf{1/32}\enspace 32\,\texttimes\,32\enspace wide view}} {
+      \fill[panel, rounded corners=4pt] (1.75,\y-.93) rectangle (16.2,\y+1.17);
+      \node[anchor=east, font=\footnotesize, text=muted, inner sep=0pt] at (15.95,\y+.92) {\t};
+    }
+  \end{scope}
+  \node[part] at (3.5,4.05)  {Backbone};
+  \node[part] at (9.5,4.05)  {Neck};
+  \node[part] at (14.7,4.05) {Head};
+
+  \node[inner sep=0pt, draw=rule] (in) at (0,-.4) {\includegraphics[height=6.6cm]{images/tray_in.png}};
+  \node[font=\small, align=center, below=1.5mm of in] {Tray image\\\sub{resized to 1024}};
+
+  % backbone
+  \node[net] (b2) at (3.5,2.4)  {Conv\,\texttimes 2, C3k2\\\ch{128}};
+  \node[net] (b3) at (3.5,0)    {Conv, C3k2\\\ch{256}};
+  \node[net] (b4) at (3.5,-2.4) {Conv, C3k2\\\ch{256}};
+  \node[net] (b5) at (3.5,-4.8) {Conv, C3k2,\\SPPF, C2PSA\\\ch{512}};
+
+  % neck: down to fine detail, then back
+  \node[cat] (c4) at (5.7,-2.4)  {C};
+  \node[net] (t4) at (7.7,-2.4)  {C3k2\\\ch{256}};
+  \node[cat] (c3) at (5.7,0)     {C};
+  \node[net] (t3) at (7.7,0)     {C3k2\\\ch{128}};
+  \node[cat] (d4) at (9.9,-2.4)  {C};
+  \node[net] (n4) at (11.8,-2.4) {C3k2\\\ch{256}};
+  \node[cat] (d5) at (9.9,-4.8)  {C};
+  \node[net] (n5) at (11.8,-4.8) {C3k2\\\ch{512}};
+
+  % head
+  \node[head] (h3) at (14.7,0)    {Detect\\\sub{box + score}};
+  \node[head] (h4) at (14.7,-2.4) {Detect\\\sub{box + score}};
+  \node[head] (h5) at (14.7,-4.8) {Detect\\\sub{box + score}};
+  \node[calc, minimum width=24mm] (nms) at (18,-2.4) {Drop low scores\\and duplicates\\\sub{threshold + NMS}};
+  \node[inner sep=0pt, draw=rule] (out) at (21.1,-.4) {\includegraphics[height=6.6cm]{images/tray_out.png}};
+  \node[font=\small, align=center, below=1.5mm of out] {Core columns\\\sub{or rock pieces}};
+
+  \draw[flow] (in.east |- b2) -- (b2);
+  \draw[flow] (b2) -- (b3);
+  \draw[flow] (b3) -- (b4);
+  \draw[flow] (b4) -- (b5);
+
+  \draw[flow] (b3) -- (c3);  \draw[flow] (c3) -- (t3);
+  \draw[flow] (b4) -- (c4);  \draw[flow] (c4) -- (t4);
+  \draw[flow] (b5) -- (d5);  \draw[flow] (d5) -- (n5);
+  \draw[flow] (b5.east -| c4) -- node[resize, right, pos=.35]{upsample \texttimes 2} (c4);
+  \draw[flow] (t4.north) -- ++(0,.55) -| node[resize, right, pos=.72]{upsample \texttimes 2} (c3);
+
+  \draw[flow] (t3) -- (h3);
+  \draw[flow] (t3.east -| d4) -- node[resize, right, pos=.35]{Conv \textdiv 2} (d4);
+  \draw[flow] (t4) -- (d4);  \draw[flow] (d4) -- (n4);
+  \draw[flow] (n4.south) -- ++(0,-.45) -| node[resize, right, pos=.72]{Conv \textdiv 2} (d5);
+  \draw[flow] (n4) -- (h4);
+  \draw[flow] (n5) -- (h5);
+
+  \draw[flow] (h4) -- (nms);
+  \draw[flow] (h3.east) -| (nms.north);
+  \draw[flow] (h5.east) -| (nms.south);
+  \draw[flow] (nms) -- (nms -| out.west);
+
+  \node[font=\footnotesize, text=muted, anchor=north, align=center] at (8.97,-6.05)
+    {\textbf{C} joins two feature maps\quad \textbf{C3k2} extracts features\quad
+     \textbf{SPPF} looks at several ranges\quad \textbf{C2PSA} adds attention};
+\end{tikzpicture}
+\end{document}

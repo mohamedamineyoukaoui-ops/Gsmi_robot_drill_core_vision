@@ -1,0 +1,22 @@
+\documentclass[border=4mm]{standalone}
+\input{style.tex}
+\begin{document}
+\begin{tikzpicture}[every node/.append style={minimum height=17mm}]
+  \node[source] (el) at (0,0)     {\textbf{Elements (\%)}\\[2pt]\sub{Ca, Si, P, Mg, \dots}};
+  \node[calc]   (ox) at (3.9,0)  {\textbf{7 oxides (\%)}\\[2pt]\ce{CaO} = 1.3992 \texttimes\ \ce{Ca}\\\sub{and so on}};
+  \node[calc]   (cl) at (8.3,0)  {\textbf{Rescaled to sum to 1}\\[2pt]\sub{undetected oxide = 65\,\%}\\\sub{of its detection limit}};
+  \node[calc, minimum width=42mm] (lr) at (13.4,0) {\textbf{21 log-ratios}\\[2pt]ln\,$\dfrac{\text{\ce{CaO}}}{\text{\ce{SiO2}}}$,\enspace ln\,$\dfrac{\text{\ce{P2O5}}}{\text{\ce{MgO}}}$,\enspace\dots};
+  \node[calc, minimum height=9mm, minimum width=42mm] (fl) at (13.4,-1.7) {\textbf{1 flag:} \ce{MgO} not measured};
+  \begin{scope}[on background layer]
+    \node[stage, fit=(lr)(fl)] (feat) {};
+  \end{scope}
+  \node[title, minimum height=0mm] at ([yshift=1.6mm]feat.north west) {22 features};
+  \node[model]  (rf) at (18.4,0) {\textbf{Random forest}\\[2pt]\sub{200 trees}};
+
+  \draw[flow] (el) -- (ox);
+  \draw[flow] (ox) -- (cl);
+  \draw[flow] (cl) -- (lr);
+  \draw[flow] (ox.south) |- (fl.west);
+  \draw[flow] (feat.east |- rf) -- (rf);
+\end{tikzpicture}
+\end{document}

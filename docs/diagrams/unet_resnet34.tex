@@ -1,0 +1,60 @@
+\documentclass[border=4mm]{standalone}
+\input{style.tex}
+\usepackage{graphicx}
+\tikzset{
+  enc/.style={model, minimum width=30mm, minimum height=10.5mm},
+  dec/.style={enc, draw=resultfill, fill=resultfill!12},
+  skip/.style={flow, dashed, draw=muted},
+  size/.style={font=\footnotesize, text=muted, inner sep=1.5pt},
+}
+\newcommand{\ch}[1]{\sub{#1 channels}}
+\begin{document}
+\begin{tikzpicture}[y=1.6cm]
+  \begin{scope}[on background layer]
+    \foreach \r in {0,...,5} \fill[panel, rounded corners=4pt] (1.9,-\r-.42) rectangle (18.7,-\r+.42);
+  \end{scope}
+
+  % images
+  \node[inner sep=0pt, draw=rule, anchor=north] (tray) at (0,-.85) {\includegraphics[height=6.6cm]{images/unet_tray.png}};
+  \node[calc, minimum width=24mm] (in) at (0,0) {Tray image\\\sub{at 10 px/cm}};
+  \draw[flow] (tray) -- (in);
+
+  % encoder
+  \node[calc, minimum width=30mm, minimum height=10.5mm] (e0) at (3.8,0)   {Colour image\\\ch{3}};
+  \node[enc] (e1) at (4.6,-1)  {Conv 7\,\texttimes\,7\\\ch{64}};
+  \node[enc] (e2) at (5.4,-2)  {3 residual blocks\\\ch{64}};
+  \node[enc] (e3) at (6.2,-3)  {4 residual blocks\\\ch{128}};
+  \node[enc] (e4) at (7,-4)    {6 residual blocks\\\ch{256}};
+  \node[enc] (e5) at (10.3,-5) {3 residual blocks\\\ch{512}};
+  % decoder
+  \node[dec] (d4) at (13.6,-4) {Join, 2 conv\\\ch{256}};
+  \node[dec] (d3) at (14.4,-3) {Join, 2 conv\\\ch{128}};
+  \node[dec] (d2) at (15.2,-2) {Join, 2 conv\\\ch{64}};
+  \node[dec] (d1) at (16,-1)   {Join, 2 conv\\\ch{32}};
+  \node[dec] (d0) at (16.8,0)  {2 conv\\\ch{16}};
+
+  \draw[flow] (in) -- (e0);
+  \foreach \a/\b in {e0/e1, e1/e2, e2/e3, e3/e4} \draw[flow] (\a.south -| \b) -- (\b);
+  \draw[flow] (e4.south) |- (e5);
+  \draw[flow] (e5) -| (d4.south);
+  \foreach \a/\b in {d4/d3, d3/d2, d2/d1, d1/d0} \draw[flow] (\a) -- (\b.south -| \a);
+
+  % skips, with the resolution of each row
+  \foreach \i/\t in {1/{\textbf{1/2}\enspace 256\,\texttimes\,256}, 2/{\textbf{1/4}\enspace 128\,\texttimes\,128},
+                     3/{\textbf{1/8}\enspace 64\,\texttimes\,64}, 4/{\textbf{1/16}\enspace 32\,\texttimes\,32}}
+    \draw[skip] (e\i) -- node[size, above, pos=.5]{\t} (d\i);
+  \node[size] at (10.3,0) {\textbf{full size}\enspace 512\,\texttimes\,512};
+  \node[size, anchor=west] at (2.1,-5) {\textbf{1/32}\enspace 16\,\texttimes\,16};
+
+  % output
+  \node[calc, minimum width=24mm] (out) at (20.6,0) {Probability\\\sub{crack if > 0.45}};
+  \node[inner sep=0pt, draw=rule, anchor=north] (mask) at (20.6,-.85) {\includegraphics[height=6.6cm]{images/unet_mask.png}};
+  \draw[flow] (d0) -- (out);
+  \draw[flow] (out) -- (mask);
+
+  \node[title] at (1.9,.55) {Encoder: ResNet34\quad\normalfont\sub{\texttt{\textdiv}2 at each step down, starts from ImageNet weights}};
+  \node[title, anchor=south east] at (18.7,.55) {Decoder\quad\normalfont\sub{\texttimes 2 at each step up}};
+  \draw[skip] (2.1,-5.75) -- (3.1,-5.75);
+  \node[size, anchor=west] at (3.2,-5.75) {skip link: the encoder's fine detail is joined to the decoder at the same size, so thin cracks are drawn in the right place};
+\end{tikzpicture}
+\end{document}
